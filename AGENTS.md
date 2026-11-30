@@ -71,18 +71,18 @@ Reglas de capas:
 
 ## 5. Arquitectura y flujo de datos
 
-| Dimensión | Valor |
-| :--- | :--- |
-| **Tipo de aplicación** | API REST (Express 5 + Drizzle + MySQL, Docker/Dokploy) |
-| **Arquitectura** | Capas `routes → controllers → services → db` + eventos |
-| **Modelo de datos** | MySQL (organización, inventario, movimientos, auditoría); baja lógica |
-| **Renderizado** | No aplica (API) |
-| **Estado** | No aplica (stateless) |
-| **i18n** | No aplica (API; mensajes en español) |
-| **Auth** | JWT + roles (`token_version`) |
-| **Rate limiting** | Global 1000/15 min; login 5/15; subidas 20/15 |
-| **Validación** | Zod + OpenAPI |
-| **Migraciones** | Drizzle Kit: `db:generate` + `db:migrate` (`drizzle/`); prohibido `drizzle-kit push` fuera de local |
+| Dimensión              | Valor                                                                                               |
+| :--------------------- | :-------------------------------------------------------------------------------------------------- |
+| **Tipo de aplicación** | API REST (Express 5 + Drizzle + MySQL, Docker/Dokploy)                                              |
+| **Arquitectura**       | Capas `routes → controllers → services → db` + eventos                                              |
+| **Modelo de datos**    | MySQL (organización, inventario, movimientos, auditoría); baja lógica                               |
+| **Renderizado**        | No aplica (API)                                                                                     |
+| **Estado**             | No aplica (stateless)                                                                               |
+| **i18n**               | No aplica (API; mensajes en español)                                                                |
+| **Auth**               | JWT + roles (`token_version`)                                                                       |
+| **Rate limiting**      | Global 1000/15 min; login 5/15; subidas 20/15                                                       |
+| **Validación**         | Zod + OpenAPI                                                                                       |
+| **Migraciones**        | Drizzle Kit: `db:generate` + `db:migrate` (`drizzle/`); prohibido `drizzle-kit push` fuera de local |
 
 ### 5.1 Flujo de datos
 
