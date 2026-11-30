@@ -4,14 +4,17 @@
 
 **nemi-api** es la API REST de **Nemi**, la plataforma interna de TI para administrar el ciclo de vida de los activos tecnológicos de una organización: hardware, software, licencias, garantías, mantenimientos, solicitudes e incidencias.
 
-- **Dominio:** [https://nemi-api.fluxdv.icu](https://nemi-api.fluxdv.icu)
-- **Swagger:** [https://nemi-api.fluxdv.icu/api/docs](https://nemi-api.fluxdv.icu/api/docs)
-- **Frontend:** [https://nemi.mgdc.site](https://nemi.mgdc.site)
+- **Propósito:** gestionar el ciclo de vida de los activos TI (hardware, software, licencias, garantías, mantenimientos, solicitudes e incidencias) con seguridad por roles.
+- **Dominio:** [https://nemi-api.liuma.app](https://nemi-api.liuma.app)
+- **Swagger:** [https://nemi-api.liuma.app/api/docs](https://nemi-api.liuma.app/api/docs)
+- **Frontend:** [https://nemi.liuma.app](https://nemi.liuma.app)
 - **Repositorio:** [https://github.com/ivndv/nemi-api](https://github.com/ivndv/nemi-api)
+- **Arquitectura:** `docs/diseno-y-arquitectura.md`
 - **Modelo de datos:** `docs/MODELO.md`
 
 ## 2. Antes de tocar código
 
+- Lee `docs/diseno-y-arquitectura.md`: capas, flujos, seguridad y despliegue.
 - Lee `docs/MODELO.md`: es la fuente de verdad del modelo.
 
 **CodeGraph** (índice de símbolos del repo): usa `codegraph_explore` (`query`, `maxFiles`, `projectPath`) antes de un grep masivo o de leer varios archivos; devuelve fuente verbatim, rutas de llamada e impacto.
@@ -68,7 +71,26 @@ Reglas de capas:
 
 ## 5. Arquitectura y flujo de datos
 
-### 5.1 Modelo de datos
+| Dimensión | Valor |
+| :--- | :--- |
+| **Tipo de aplicación** | API REST (Express 5 + Drizzle + MySQL, Docker/Dokploy) |
+| **Arquitectura** | Capas `routes → controllers → services → db` + eventos |
+| **Modelo de datos** | MySQL (organización, inventario, movimientos, auditoría); baja lógica |
+| **Renderizado** | No aplica (API) |
+| **Estado** | No aplica (stateless) |
+| **i18n** | No aplica (API; mensajes en español) |
+| **Auth** | JWT + roles (`token_version`) |
+| **Rate limiting** | Global 1000/15 min; login 5/15; subidas 20/15 |
+| **Validación** | Zod + OpenAPI |
+| **Migraciones** | Drizzle Kit: `db:generate` + `db:migrate` (`drizzle/`); prohibido `drizzle-kit push` fuera de local |
+
+### 5.1 Flujo de datos
+
+```text
+Cliente → routes (Zod + auth) → controllers → services (reglas + eventos) → Drizzle → MySQL
+```
+
+### 5.2 Modelo de datos
 
 Resumen (detalle en `docs/MODELO.md`):
 
@@ -94,7 +116,7 @@ Reglas clave:
 - Las etiquetas visibles viajan como `*_label` (`estado_label`, `tipo_label`, etc.).
 - `valor_compra` es adquisición; `licencias.costo` es el costo del periodo.
 
-### 5.2 Migraciones
+**Migraciones:**
 
 - El esquema **solo** se cambia editando `db/schema.ts` y generando una migración.
 - **Prohibido `drizzle-kit push`** fuera de una base local de pruebas.
@@ -140,27 +162,7 @@ Protegidos (JWT):
 | POST                | `/api/auth/login`                    | público                                                  |
 | POST                | `/api/auth/registro`                 | administrador                                            |
 
-### 5.4 Errores, logs y validación
-
-- Los servicios lanzan `ErrorHttp(status, mensaje)`; el middleware global responde.
-- Los controllers simples no usan `try/catch`: Express 5 reenvía los errores async.
-- `requestId` viaja en `x-request-id` y en el contexto de logs.
-- Logs en JSON con `NODE_ENV=production`; texto legible en desarrollo.
-- Se redactan `contrasena`, `password`, `token`, `authorization`, `x-api-key`, `secret`, `clave`, `hash`.
-- Rate limits: global 1000/15 min, login 5/15 min, subidas 20/15 min.
-
-Validación de entrada:
-
-- `validar(schema)` valida el body.
-- `validarQuery(schema)` valida los query params y deja el resultado en `req.validatedQuery`.
-- `validarParams(schema)` valida los parámetros de ruta en `req.validatedParams`.
-- Cada router registra `router.param("id", validarParamId)`; licencias añade `asiento`.
-- Los esquemas viven en `schemas/query.ts`.
-- Un parámetro inválido responde **400** con `{ error, errores }`, no 500.
-- `page` y `limit` tienen límites: `1..100`.
-- `orden` solo acepta `asc` o `desc`.
-- Fechas en formato `YYYY-MM-DD`.
-- Los booleanos solo aceptan `true` o `false`.
+> Errores, logs y validación: ver `docs/API.md`.
 
 ## 6. Variables de entorno
 
@@ -196,14 +198,22 @@ bun run openapi:check      # Verifica la documentación OpenAPI
 
 ## 8. Convenciones y reglas críticas
 
+### 8.1 Ejecución de checks
+
+- No ejecutar tests ni linter de forma reactiva tras cada cambio; acumula los cambios y corre todo una sola vez al final.
+
+### 8.2 Estilo de código
+
+- Español en variables de negocio, comentarios y documentación.
+- Tipado estricto: prohibido `any`; usa tipos inferidos de Drizzle.
+- No uses navegadores headless en este backend; verifica con `curl`.
+
+### 8.3 Reglas de negocio y seguridad
+
 1. Usa siempre **Bun**; nunca `npm`, `yarn` ni `pnpm`.
-2. No ejecutes checks tras cada cambio: hazlos al final del conjunto.
-3. No uses navegadores headless en este backend; verifica con `curl`.
-4. Todo en español: variables de negocio, comentarios y documentación.
-5. Prohibido `any`; usa tipos inferidos de Drizzle.
-6. Toda entrada se valida con Zod.
-7. No relajes autenticación ni permisos sin autorización.
-8. Todo cambio de esquema requiere migración versionada.
+2. Toda entrada se valida con Zod.
+3. No relajes autenticación ni permisos sin autorización.
+4. Todo cambio de esquema requiere migración versionada.
 
 ## 9. Flujo de Git y despliegue
 
@@ -214,4 +224,7 @@ bun run openapi:check      # Verifica la documentación OpenAPI
 
 ## 10. CI/CD
 
-`push`/`PR` a `main`/`develop` ejecuta typecheck, Biome (`biome ci`), validación de migraciones y build de Docker. El deploy a Dokploy solo ocurre en `push` a `main`, vía webhook con Cloudflare Access.
+- **Disparadores:** `push` y `pull_request` a `main`/`develop`; `concurrency` con cancelación de ejecuciones previas.
+- **Jobs (`.github/workflows/ci-cd.yml`):** `lint` (typecheck + Biome + migraciones) → `docker` (build) → `deploy`.
+  - `deploy` dispara el webhook de **Dokploy** por HTTPS con un Service Token de Cloudflare Access (sin SSH), solo en `push` a `main` y con todo verde.
+- **Escaneo de secretos:** `gitleaks` (workflow reutilizable `ivndv/.github`).
