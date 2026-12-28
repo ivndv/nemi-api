@@ -5,9 +5,9 @@
 **nemi-api** es la API REST de **Nemi**, la plataforma interna de TI para administrar el ciclo de vida de los activos tecnológicos de una organización: hardware, software, licencias, garantías, mantenimientos, solicitudes e incidencias.
 
 - **Propósito:** gestionar el ciclo de vida de los activos TI (hardware, software, licencias, garantías, mantenimientos, solicitudes e incidencias) con seguridad por roles.
-- **Dominio:** [https://nemi-api.liuma.app](https://nemi-api.liuma.app)
-- **Swagger:** [https://nemi-api.liuma.app/api/docs](https://nemi-api.liuma.app/api/docs)
-- **Frontend:** [https://nemi.liuma.app](https://nemi.liuma.app)
+- **Dominio:** `https://api.tu-dominio.com` (placeholder; el real vive en el entorno)
+- **Swagger:** `https://api.tu-dominio.com/api/docs`
+- **Frontend:** `https://nemi.tu-dominio.com`
 - **Repositorio:** [https://github.com/ivndv/nemi-api](https://github.com/ivndv/nemi-api)
 - **Arquitectura:** `docs/diseno-y-arquitectura.md`
 - **Modelo de datos:** `docs/MODELO.md`
@@ -126,55 +126,29 @@ Reglas clave:
 
 ### 5.3 Endpoints
 
-Públicos: `GET /api/health`, `GET /api/docs`, `GET /api/doc`.
-
-Protegidos (JWT):
-
-| Método              | Ruta                                 | Roles                                                    |
-| :------------------ | :----------------------------------- | :------------------------------------------------------- |
-| GET                 | `/api/gestion-activos/activos`       | todos (empleado solo lo suyo)                            |
-| GET                 | `/api/gestion-activos/activos/:id`   | todos (empleado solo lo suyo)                            |
-| POST/PUT            | `/api/gestion-activos/activos`       | administrador, técnico, almacén                          |
-| PATCH               | `/api/gestion-activos/baja/:id`      | administrador, técnico                                   |
-| DELETE              | `/api/gestion-activos/activos/:id`   | administrador, técnico                                   |
-| GET/POST/PUT/DELETE | `/api/asignaciones`                  | lectura todos; escritura administrador, técnico, almacén |
-| GET                 | `/api/dashboard/resumen`, `/alertas` | todos                                                    |
-| GET/POST/PUT/DELETE | `/api/garantias`                     | lectura todos; escritura administrador, técnico          |
-| GET                 | `/api/licencias`                     | todos                                                    |
-| GET/POST/PATCH      | `/api/licencias/:id/asientos`        | escritura administrador, técnico, almacén                |
-| GET/POST            | `/api/licencias/:id/renovaciones`    | lectura todos; escritura administrador, técnico          |
-| GET                 | `/api/mantenimientos`                | todos (empleado solo los de sus activos)                 |
-| POST/PUT/PATCH      | `/api/mantenimientos`                | administrador, técnico                                   |
-| GET                 | `/api/incidencias`                   | todos (empleado las suyas y las de sus activos)          |
-| POST                | `/api/incidencias`                   | todos                                                    |
-| PATCH               | `/api/incidencias/:id/estado`        | administrador, técnico                                   |
-| POST                | `/api/incidencias/:id/mantenimiento` | administrador, técnico                                   |
-| GET                 | `/api/solicitudes`                   | todos (empleado solo las suyas)                          |
-| POST                | `/api/solicitudes`                   | todos                                                    |
-| PATCH               | `/api/solicitudes/:id/aprobar`       | administrador, técnico                                   |
-| PATCH               | `/api/solicitudes/:id/rechazar`      | administrador, técnico                                   |
-| PATCH               | `/api/solicitudes/:id/entregar`      | administrador, técnico, almacén                          |
-| GET                 | `/api/adjuntos`                      | todos                                                    |
-| POST/DELETE         | `/api/adjuntos`                      | administrador, técnico, almacén                          |
-| GET                 | `/api/historial/activos/:id`         | todos                                                    |
-| GET/POST            | `/api/reportes`                      | administrador, técnico, almacén                          |
-| GET/PUT             | `/api/configuracion`                 | administrador (perfil: todos)                            |
-| POST                | `/api/auth/login`                    | público                                                  |
-| POST                | `/api/auth/registro`                 | administrador                                            |
-
-> Errores, logs y validación: ver `docs/API.md`.
+- Públicos: `GET /`, `GET /api/health`, `GET /api/doc`, `GET /api/docs/` y `POST /api/auth/login`.
+- Protegidos: JWT Bearer + `permisos()` por rol; el alcance fino (empleado solo lo suyo, 404 en
+  recursos ajenos) vive en `services/autorizacion.ts`.
+- Referencia completa y actualizada de métodos, rutas y roles: `docs/API.md` (local) y Swagger
+  `/api/docs` (generado desde Zod; verificar con `bun run openapi:check`).
 
 ## 6. Variables de entorno
 
-| Variable                                                  | Descripción                                       |
-| :-------------------------------------------------------- | :------------------------------------------------ |
-| `SERVER_PORT`                                             | Puerto HTTP (3030 por defecto)                    |
-| `FRONTEND_URL`                                            | Origen permitido por CORS                         |
-| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | Conexión MySQL (`DB_NAME=nemi-db`)                |
-| `JWT_SECRET`, `JWT_EXPIRES_IN`                            | Firma y vigencia del token                        |
-| `HASH_SERVICE_URL`, `HASH_SERVICE_KEY`                    | Microservicio Argon2id                            |
-| `R2_*`                                                    | Credenciales de Cloudflare R2                     |
-| `SEED_PASSWORD`                                           | Contraseña de los usuarios de ejemplo (solo seed) |
+| Variable                                                                                       | Descripción                                                          |
+| :--------------------------------------------------------------------------------------------- | :------------------------------------------------------------------- |
+| `SERVER_PORT`                                                                                  | Puerto HTTP (3030 por defecto)                                       |
+| `NODE_ENV`                                                                                     | `development` / `test` / `production`                                |
+| `API_PUBLIC_URL`                                                                               | URL pública de la API (OpenAPI; por defecto `http://localhost:3030`) |
+| `FRONTEND_URL`                                                                                 | Origen permitido por CORS                                            |
+| `CORS_ORIGINS`                                                                                 | Lista separada por comas; reemplaza a `FRONTEND_URL`                 |
+| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`                                      | Conexión MySQL (`DB_NAME=nemi-db`)                                   |
+| `JWT_SECRET`, `JWT_EXPIRES_IN`                                                                 | Firma y vigencia del token                                           |
+| `HASH_SERVICE_URL`, `HASH_SERVICE_KEY`                                                         | Microservicio Argon2id                                               |
+| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_URL` | Credenciales y URL pública de Cloudflare R2                          |
+| `REDIS_URL`                                                                                    | Redis opcional (caché y rate limit)                                  |
+| `LOG_LEVEL`                                                                                    | `debug` / `info` / `warn` / `error`                                  |
+| `SEED_PASSWORD`                                                                                | Contraseña de los usuarios de ejemplo (obligatoria para `db:seed`)   |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NOMBRE`                                                | Bootstrap del primer administrador (`db:admin`)                      |
 
 ## 7. Comandos
 
@@ -195,6 +169,20 @@ bun run db:check           # Consistencia de migraciones
 bun run db:admin           # Crea el primer administrador en una base nueva
 bun run openapi:check      # Verifica la documentación OpenAPI
 ```
+
+### 7.1 Puesta en marcha y verificación
+
+- **Prerrequisitos:** Bun `1.4.4+` y MySQL `9`; opcionales Redis, credenciales de Cloudflare R2 y el microservicio de hash (`HASH_SERVICE_URL`).
+- **Datos de ejemplo (seed):** los correos y la contraseña de ejemplo están en `docs/desarrollo-local.md` (privado, no versionado).
+- **Base nueva en producción:** no uses `db:seed`; crea el primer administrador con `bun run db:admin` (toma `ADMIN_EMAIL`, `ADMIN_PASSWORD` y `ADMIN_NOMBRE`).
+- **Verificación antes de PR:**
+
+  ```bash
+  bun run typecheck
+  bunx biome ci . --assist-enabled=false
+  bun run db:check
+  bun run openapi:check
+  ```
 
 ## 8. Convenciones y reglas críticas
 
