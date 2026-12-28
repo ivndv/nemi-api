@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { createDocument, createSchema } from "zod-openapi";
+import env from "../config/env.js";
 import {
 	createActivoSchema,
 	updateActivoSchema,
@@ -207,10 +208,7 @@ export const apiDoc = createDocument({
 		description:
 			"API de Nemi: inventario de activos, licencias con asientos, asignaciones, garantías, mantenimientos, incidencias, solicitudes y auditoría.",
 	},
-	servers: [
-		{ url: "http://localhost:3030", description: "Desarrollo local" },
-		{ url: "https://nemi-api.fluxdv.icu", description: "Producción" },
-	],
+	servers: [{ url: env.API_PUBLIC_URL, description: "Servidor de la API" }],
 	tags: [
 		{ name: "Sistema", description: "Estado y documentación" },
 		{ name: "Auth", description: "Autenticación y registro" },
