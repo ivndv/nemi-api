@@ -25,19 +25,16 @@ import {
 } from "./schema.js";
 
 // Contraseña de desarrollo común a todos los usuarios del seed
-const CONTRASENA = process.env.SEED_PASSWORD ?? "Nemi123!";
-// Hash Argon2id de "Nemi123!" — respaldo si el servicio de hash no responde
-const HASH_RESPALDO =
-	"$argon2id$v=19$m=65536,t=1,p=12$Ya7DZZhy1tTkulLG7TkCYA$C/Ef+TYi4uPmjA1wSNKXgSP4BL2wvIzqXS62caA4Pe0";
-
-async function obtenerHash(): Promise<string> {
-	try {
-		return await hashService.generarHash(CONTRASENA);
-	} catch {
-		console.warn("⚠️  Servicio de hash no disponible, usando hash de respaldo");
-		return HASH_RESPALDO;
+function obtenerContrasena(): string {
+	const valor = process.env.SEED_PASSWORD;
+	if (!valor) {
+		console.error("❌ SEED_PASSWORD es obligatorio para ejecutar db:seed");
+		process.exit(1);
 	}
+	return valor;
 }
+
+const CONTRASENA = obtenerContrasena();
 
 async function main() {
 	const [existentes] = await db.select({ total: count() }).from(personas);
@@ -46,7 +43,7 @@ async function main() {
 		return;
 	}
 
-	const hash = await obtenerHash();
+	const hash = await hashService.generarHash(CONTRASENA);
 
 	await db.transaction(async (tx) => {
 		// ── Organización ────────────────────────────────────────────────────
