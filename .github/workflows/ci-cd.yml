@@ -70,6 +70,7 @@ jobs:
       # Dispara el deploy en Dokploy vía webhook autenticado
       - name: Deploy via Dokploy webhook (Cloudflare Access)
         env:
+          DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
           DOKPLOY_DEPLOY_TOKEN: ${{ secrets.DOKPLOY_DEPLOY_TOKEN }}
           CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
           CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
@@ -77,7 +78,7 @@ jobs:
           set -euo pipefail
           curl --fail --show-error --silent \
             --retry 3 --retry-delay 5 --retry-connrefused \
-            -X POST "https://dokploy.liuma.app/api/deploy/${DOKPLOY_DEPLOY_TOKEN}" \
+            -X POST "${DOKPLOY_URL}/api/deploy/${DOKPLOY_DEPLOY_TOKEN}" \
             -H "CF-Access-Client-Id: ${CF_ACCESS_CLIENT_ID}" \
             -H "CF-Access-Client-Secret: ${CF_ACCESS_CLIENT_SECRET}" \
             -H "x-github-event: push" \
