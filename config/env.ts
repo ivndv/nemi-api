@@ -4,6 +4,11 @@ import { z } from "zod";
 const envSchema = z.object({
 	// Servidor
 	SERVER_PORT: z.coerce.number().default(3030),
+	// URL pública de la API (usada en la documentación OpenAPI)
+	API_PUBLIC_URL: z
+		.string()
+		.url({ error: "API_PUBLIC_URL debe ser una URL válida" })
+		.default("http://localhost:3030"),
 	FRONTEND_URL: z
 		.string()
 		.url({ error: "FRONTEND_URL debe ser una URL válida" })
@@ -55,8 +60,7 @@ const envSchema = z.object({
 	R2_BUCKET_NAME: z.string().min(1, { error: "R2_BUCKET_NAME es requerido" }),
 	R2_PUBLIC_URL: z
 		.string()
-		.url({ error: "R2_PUBLIC_URL debe ser una URL válida" })
-		.default("https://assets.mgdc.site/nemi"),
+		.url({ error: "R2_PUBLIC_URL debe ser una URL válida" }),
 });
 
 // Valida las variables de entorno contra el esquema
