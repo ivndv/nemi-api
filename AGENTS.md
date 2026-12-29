@@ -173,6 +173,16 @@ bun run openapi:check      # Verifica la documentación OpenAPI
 ### 7.1 Puesta en marcha y verificación
 
 - **Prerrequisitos:** Bun `1.4.4+` y MySQL `9`; opcionales Redis, credenciales de Cloudflare R2 y el microservicio de hash (`HASH_SERVICE_URL`).
+- **Puesta en marcha (flujo):**
+
+  ```bash
+  bun install          # dependencias
+  cp .env.example .env # ajusta credenciales
+  bun run db:migrate   # migraciones
+  bun run db:seed      # datos de ejemplo (desarrollo)
+  bun run dev          # servidor (en producción: bun run db:admin)
+  ```
+
 - **Datos de ejemplo (seed):** los correos y la contraseña de ejemplo están en `docs/desarrollo-local.md` (privado, no versionado).
 - **Base nueva en producción:** no uses `db:seed`; crea el primer administrador con `bun run db:admin` (toma `ADMIN_EMAIL`, `ADMIN_PASSWORD` y `ADMIN_NOMBRE`).
 - **Verificación antes de PR:**
